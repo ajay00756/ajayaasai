@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat App - Login</title>
+<style>
+  body { font-family:'Segoe UI', sans-serif; background:#e0e0e0; display:flex; justify-content:center; align-items:center; height:100vh; }
+  .container { width:400px; background:#fff; border-radius:10px; box-shadow:0 5px 20px rgba(0,0,0,0.2); padding:30px; }
+  h2 { text-align:center; background:#4CAF50; color:#fff; padding:15px 0; border-radius:10px 10px 0 0; margin:0 0 20px 0; }
+  input { width:100%; padding:10px; margin-bottom:15px; border-radius:5px; border:1px solid #ccc; font-size:16px; }
+  button { width:100%; padding:10px; background:#4CAF50; color:#fff; border:none; border-radius:5px; cursor:pointer; font-size:16px; }
+  button:hover { background:#45a049; }
+  .register-link { text-align:center; margin-top:15px; font-size:14px; }
+  .register-link a { color:#4CAF50; text-decoration:none; }
+  .register-link a:hover { text-decoration:underline; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Login</h2>
+  <input type="text" id="loginUsername" placeholder="Enter your username">
+  <button onclick="login()">Login</button>
+  <div class="register-link">
+    Don't have an account? <a href="registration.html">Register here</a>
+  </div>
+</div>
+
+<script>
+function login() {
+  const username = document.getElementById('loginUsername').value.trim();
+  if (!username) {
+    alert('Please enter your username.');
+    return;
+  }
+
+  const users = JSON.parse(localStorage.getItem('users') || '[]');
+  const user = users.find(u => u.username === username);
+
+  if (!user) {
+    alert('User not found! Please register first.');
+    return;
+  }
+
+  localStorage.setItem('loggedInUser', username);
+  window.location.href = 'chat-home.html'; // Redirect to home page after login
+}
+</script>
+
+</body>
+</html>

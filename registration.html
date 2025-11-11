@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register - Chat App</title>
+<style>
+  body { font-family:'Segoe UI', sans-serif; display:flex; justify-content:center; align-items:center; height:100vh; background:#e0e0e0; }
+  .container { width:400px; background:#fff; padding:20px; border-radius:10px; box-shadow:0 5px 20px rgba(0,0,0,0.2); }
+  h2 { text-align:center; color:#4CAF50; }
+  input, textarea, button { width:100%; padding:10px; margin-bottom:15px; font-size:16px; border-radius:5px; border:1px solid #ccc; }
+  button { background:#4CAF50; color:#fff; border:none; cursor:pointer; }
+  button:hover { background:#45a049; }
+  .login-link { text-align:center; }
+  .login-link a { color:#4CAF50; text-decoration:none; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Register</h2>
+  <input id="fullName" type="text" placeholder="Full Name">
+  <input id="username" type="text" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+  <input id="photo" type="file" accept="image/*">
+  <textarea id="tagline" placeholder="Your Tagline / Status" rows="2"></textarea>
+  <button onclick="register()">Register</button>
+  <div class="login-link">
+    Already registered? <a href="login.html">Login here</a>
+  </div>
+</div>
+
+<script>
+function register() {
+  let fullName = document.getElementById('fullName').value.trim();
+  let username = document.getElementById('username').value.trim();
+  let password = document.getElementById('password').value;
+  let photoInput = document.getElementById('photo');
+  let tagline = document.getElementById('tagline').value.trim();
+
+  if(!fullName || !username || !password || !photoInput.files.length){
+    alert('Please fill all fields and upload a photo');
+    return;
+  }
+
+  let photo = URL.createObjectURL(photoInput.files[0]);
+  let users = JSON.parse(localStorage.getItem('users') || '[]');
+
+  if(users.find(u => u.username === username)){
+    alert('Username already exists');
+    return;
+  }
+
+  users.push({ fullName, username, password, photo, tagline });
+  localStorage.setItem('users', JSON.stringify(users));
+  alert('Registration successful! Login now.');
+  window.location.href = 'login.html';
+}
+</script>
+
+</body>
+</html>

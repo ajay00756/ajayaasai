@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat Home</title>
+<style>
+  body { font-family:'Segoe UI', sans-serif; background:#e0e0e0; display:flex; justify-content:center; padding:20px; }
+  .container { width:800px; background:#fff; border-radius:10px; box-shadow:0 5px 20px rgba(0,0,0,0.2); overflow:hidden; display:flex; flex-direction:column; }
+  h2 { background:#4CAF50; color:#fff; text-align:center; padding:15px 0; margin:0; }
+  #mainApp { display:flex; flex:1; flex-direction:row; height:500px; }
+  #userList { width:250px; border-right:1px solid #ccc; overflow-y:auto; padding:10px; }
+  #userList h3 { margin-bottom:10px; }
+  #userList input { width:100%; padding:5px; margin-bottom:10px; border-radius:5px; border:1px solid #ccc; }
+  .userItem { padding:5px 10px; margin-bottom:5px; background:#f1f1f1; border-radius:5px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+  .userItem button { padding:3px 6px; font-size:12px; cursor:pointer; }
+  #chatSection { flex:1; display:flex; flex-direction:column; }
+  #chatHeader { padding:10px; background:#f5f5f5; border-bottom:1px solid #ccc; }
+  #chat { flex:1; padding:10px; overflow-y:auto; background:#f7f7f7; }
+  .message { margin-bottom:5px; padding:5px 10px; border-radius:15px; max-width:70%; }
+  .self { background:#dcf8c6; margin-left:auto; text-align:right; }
+  .other { background:#f1f0f0; margin-right:auto; text-align:left; }
+  #chatInput { display:flex; padding:10px; border-top:1px solid #ccc; }
+  #chatInput input { flex:1; padding:8px; border-radius:20px; border:1px solid #ccc; margin-right:5px; }
+  #chatInput button { padding:8px 12px; border:none; border-radius:20px; background:#4CAF50; color:white; cursor:pointer; }
+  #chatInput button:hover { background:#45a049; }
+  #profileView { display:none; padding:20px; background:#f1f1f1; border-radius:10px; margin-top:10px; text-align:center; }
+  #profileView img { border-radius:50%; margin-bottom:10px; }
+  #logout { float:right; margin:10px; cursor:pointer; color:#fff; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>
+    Chat Application
+    <span id="logout" onclick="logout()">Logout</span>
+  </h2>
+  <div id="mainApp">
+    <div id="userList">
+      <h3>Users</h3>
+      <input id="friendSearch" type="text" placeholder="Search friends..." oninput="renderUserList()">
+    </div>
+    <div id="chatSection">
+      <div id="chatHeader">Select a friend to start chat</div>
+      <div id="chat"></div>
+      <div id="chatInput" style="display:none;">
+        <input id="messageInput" placeholder="Type a message">
+        <button onclick="sendMessage()">Send</button>
+      </div>
+      <div id="profileView"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let loggedInUser = localStorage.getItem('loggedInUser');
+if(!loggedInUser) window.location.href='login.html';
+
+let users = JSON.parse(localStorage.getItem('users') || '[]');
+let friends = JSON.parse(localStorage.getItem('friends') || '{}');
+let chats = JSON.parse(localStorage.getItem('chats') || '{}');
+let currentChat = null;
+
+// Render user list with search
+function renderUserList(){
+  const listDiv = document.getElementById('userList');
+  const searchText = document.getElementById('friendSearch').value.toLowerCase();
+
+  // Remove all items except search input
+  listDiv.querySelectorAll('.userItem').forEach(e => e.remove());
+
+  users.filter(u => u.username !== loggedInUser)
+       .filter(u => u.fullName.toLowerCase().includes(searchText) || u.username.toLowerCase().includes(searchText))
+       .forEach(u => {
+    const div = document.createElement('div');
+    div.className = 'userItem';
+    div.innerHTML = `<span onclick="viewProfile('${u.username}')">${u.fullName}</span>`;
+    
+    const btn = document.createElement('button');
+    const userFriends = friends[loggedInUser] || [];
+    const pendingForUser = (friends.pending || {})[u.username] || [];
+
+    if(userFriends.includes(u.username)){
+      btn.textContent = 'Chat';
+      btn.onclick = () => openChat(u.username);
+    } else if(pendingForUser.includes(loggedInUser)){
+      btn.textContent = 'Accept';
+      btn.onclick = () => acceptFriend(u.username);
+    } else {
+      btn.textContent = 'Add Friend';
+      btn.onclick = () => sendRequest(u.username);
+    }
+
+    div.appendChild(btn);
+    listDiv.appendChild(div);
+  });
+}
+
+function sendRequest(user){
+  friends.pending = friends.pending || {};
+  friends.pending[user] = friends.pending[user] || [];
+  if(!friends.pending[user].includes(loggedInUser)) friends.pending[user].push(loggedInUser);
+  localStorage.setItem('friends', JSON.stringify(friends));
+  alert('Friend request sent to '+user);
+  renderUserList();
+}
+
+function acceptFriend(user){
+  friends[loggedInUser] = friends[loggedInUser] || [];
+  friends[loggedInUser].push(user);
+  friends[user] = friends[user] || [];
+  friends[user].push(loggedInUser);
+
+  friends.pending[user] = (friends.pending[user] || []).filter(u=>u!==loggedInUser);
+  localStorage.setItem('friends', JSON.stringify(friends));
+  alert('Friend request accepted: '+user);
+  renderUserList();
+}
+
+function openChat(user){
+  currentChat = [loggedInUser,user].sort().join('_');
+  document.getElementById('chatHeader').textContent='Chat with '+user;
+  document.getElementById('chatInput').style.display='flex';
+  document.getElementById('profileView').style.display='none';
+  chats[currentChat] = chats[currentChat] || [];
+  renderChat();
+}
+
+function sendMessage(){
+  const input = document.getElementById('messageInput');
+  const content = input.value.trim();
+  if(!content) return;
+  chats[currentChat].push({user: loggedInUser, content});
+  localStorage.setItem('chats', JSON.stringify(chats));
+  input.value='';
+  renderChat();
+}
+
+function renderChat(){
+  const chatDiv = document.getElementById('chat');
+  chatDiv.innerHTML='';
+  (chats[currentChat] || []).forEach(m => {
+    const div = document.createElement('div');
+    div.className='message '+(m.user===loggedInUser?'self':'other');
+    div.textContent=m.user+': '+m.content;
+    chatDiv.appendChild(div);
+  });
+  chatDiv.scrollTop=chatDiv.scrollHeight;
+}
+
+function viewProfile(username){
+  const user = users.find(u=>u.username===username);
+  const profileDiv = document.getElementById('profileView');
+  profileDiv.style.display='block';
+  profileDiv.innerHTML=`
+    <h4>${user.fullName}'s Profile</h4>
+    <img src="${user.photo}" width="100">
+    <p>Username: ${user.username}</p>
+    <p>Tagline: ${user.tagline}</p>
+    <p>Status: ${(friends[loggedInUser]||[]).includes(user.username)?'Friend':'Not Friend'}</p>
+  `;
+}
+
+function logout(){
+  localStorage.removeItem('loggedInUser');
+  window.location.href='login.html';
+}
+
+renderUserList();
+</script>
+
+</body>
+</html>
